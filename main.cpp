@@ -37,6 +37,55 @@ const int NUM_ESTADISTICAS = 4;
 const int NUM_MATERIAS = 4;
 const int TAM_NOMBRE = 50;
 
+// Datos del horario
+const int DIAS = 7;
+const int FRANJAS = 4;  // mañana, mediodía, tarde y noche
+const string NOMBRES_DIAS[DIAS] = {"Lunes", "Martes", "Miércoles", "Jueves",
+                                   "Viernes", "Sábado", "Domingo"};
+const string ACTIVIDADES[5] = {"Clase", "Estudiar", "Trabajar", "Salir", "Dormir"};
+
+// Pide las 4 actividades de cada dia y las guarda en la matriz
+void armarHorario(int horario[][FRANJAS]) {
+    string linea;
+    bool valido;
+    cout << "\nActividades: 1.Clase 2.Estudiar 3.Trabajar 4.Salir 5.Dormir\n";
+    cout << "Escribe 4 números por día (mañana, mediodía, tarde, noche). Ej: 1125\n";
+    for (int d = 0; d < DIAS; d++) {
+        do {
+            cout << NOMBRES_DIAS[d] << ": ";
+            getline(cin, linea);
+            valido = (linea.size() == FRANJAS);
+            for (int f = 0; f < FRANJAS && valido; f++) {
+                if (linea[f] < '1' || linea[f] > '5') {
+                    valido = false;
+                }
+            }
+            if (!valido) {
+                cout << "Escribe exactamente 4 números del 1 al 5.\n";
+            }
+        } while (!valido);
+
+        for (int f = 0; f < FRANJAS; f++) {
+            horario[d][f] = linea[f] - '0';  // convierte el caracter a numero
+        }
+    }
+}
+
+// Muestra la matriz con el nombre de cada actividad
+void mostrarHorario(int horario[][FRANJAS]) {
+    cout << "\nHorario de la semana:\n";
+    for (int d = 0; d < DIAS; d++) {
+        cout << NOMBRES_DIAS[d] << ": ";
+        for (int f = 0; f < FRANJAS; f++) {
+            cout << ACTIVIDADES[horario[d][f] - 1];
+            if (f < FRANJAS - 1) {
+                cout << ", ";
+            }
+        }
+        cout << endl;
+    }
+}
+
 // Lee materias.txt. Cada linea es: nombre,creditos,dificultad
 bool cargarMaterias(string materias[], int creditos[], int dificultad[]) {
     ifstream archivo("materias.txt");
@@ -161,6 +210,9 @@ int main() {
         return 0;
     }
 
+    // Horario: horario[dia][franja] guarda el numero de la actividad
+    int horario[DIAS][FRANJAS];
+
     char opcion;
     string resto;
     do {
@@ -171,6 +223,8 @@ int main() {
         switch (opcion) {
             case '1':
                 nuevaPartida(nombre, estadisticas, materias, notas);
+                armarHorario(horario);
+                mostrarHorario(horario);
                 pausar();
                 break;
             case '2':
