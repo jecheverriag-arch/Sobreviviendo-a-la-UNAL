@@ -44,6 +44,20 @@ const string NOMBRES_DIAS[DIAS] = {"Lunes", "Martes", "Miércoles", "Jueves",
                                    "Viernes", "Sábado", "Domingo"};
 const string ACTIVIDADES[5] = {"Clase", "Estudiar", "Trabajar", "Salir", "Dormir"};
 
+// Reglas del juego
+const int SEMANAS = 8;
+const int GASTOS_SEMANA = 40;  // comida y transporte, en miles de pesos
+// Lo que cambia cada actividad en {dinero, energia, estres, vida social}
+const int EFECTO[5][NUM_ESTADISTICAS] = {
+    {  0,  -5,  2, 0},  // Clase
+    {  0,  -8,  4, 0},  // Estudiar
+    { 25,  -8,  3, 0},  // Trabajar
+    {-20,  -3, -8, 8},  // Salir
+    {  0,  15, -3, 0}   // Dormir
+};
+// Cuanto sube cada nota por actividad (se divide por la dificultad)
+const double SUBE_NOTA[5] = {0.06, 0.12, 0, 0, 0};
+
 // Pide las 4 actividades de cada dia y las guarda en la matriz
 void armarHorario(int horario[][FRANJAS]) {
     string linea;
@@ -106,6 +120,47 @@ bool cargarMaterias(string materias[], int creditos[], int dificultad[]) {
     return true;
 }
 
+// Aplica cada actividad del horario a las estadisticas y a las notas
+void aplicarHorario(int estadisticas[], double notas[], int dificultad[], int horario[][FRANJAS]) {
+    for (int d = 0; d < DIAS; d++) {
+        for (int f = 0; f < FRANJAS; f++) {
+            int a = horario[d][f] - 1;  // posicion de la actividad en EFECTO
+            for (int k = 0; k < NUM_ESTADISTICAS; k++) {
+                estadisticas[k] += EFECTO[a][k];
+            }
+            for (int m = 0; m < NUM_MATERIAS; m++) {
+                notas[m] += SUBE_NOTA[a] / dificultad[m];
+            }
+        }
+    }
+    estadisticas[DINERO] -= GASTOS_SEMANA;
+    estadisticas[SOCIAL] -= 10;  // si no sales, pierdes amigos
+    cout << "\nGastos de comida y transporte: -$" << GASTOS_SEMANA << ".000\n";
+}
+
+// Deja energia, estres y vida social entre 0 y 100, y las notas en maximo 5
+void limitar(int estadisticas[], double notas[]) {
+    for (int k = ENERGIA; k <= SOCIAL; k++) {
+        if (estadisticas[k] > 100) {
+            estadisticas[k] = 100;
+        }
+        if (estadisticas[k] < 0) {
+            estadisticas[k] = 0;
+        }
+    }
+    for (int m = 0; m < NUM_MATERIAS; m++) {
+        if (notas[m] > 5) {
+            notas[m] = 5;
+        }
+    }
+}
+
+// La partida se pierde si un indicador llega a cero o el estres a 100
+bool perdio(int estadisticas[]) {
+    return estadisticas[DINERO] <= 0 || estadisticas[ENERGIA] <= 0 ||
+           estadisticas[ESTRES] >= 100 || estadisticas[SOCIAL] <= 0;
+}
+
 void mostrarEstadisticas(char nombre[], int estadisticas[], string materias[], double notas[]) {
     cout << "\nEstudiante: " << nombre << endl;
     cout << "Dinero:      $" << estadisticas[DINERO] << ".000\n";
@@ -117,9 +172,9 @@ void mostrarEstadisticas(char nombre[], int estadisticas[], string materias[], d
     }
 }
 
-   //todavia no se crea el juego por completo
 // Pide el nombre y pone los valores iniciales en los arreglos
-void nuevaPartida(char nombre[], int estadisticas[], string materias[], double notas[]) {
+void nuevaPartida(char nombre[], int estadisticas[], string materias[], double notas[],
+                  int horario[][FRANJAS]) {
     string texto;
     cout << "\n¿Cómo te llamas? ";
     getline(cin, texto);
@@ -139,6 +194,12 @@ void nuevaPartida(char nombre[], int estadisticas[], string materias[], double n
     estadisticas[SOCIAL] = 50;
     for (int j = 0; j < NUM_MATERIAS; j++) {
         notas[j] = 0.0;
+    }
+    // Horario inicial: todo Dormir (5), para poder "repetir horario" desde la semana 1
+    for (int d = 0; d < DIAS; d++) {
+        for (int f = 0; f < FRANJAS; f++) {
+            horario[d][f] = 5;
+        }
     }
 
     mostrarEstadisticas(nombre, estadisticas, materias, notas);
@@ -192,6 +253,61 @@ void mostrarInstrucciones() {
     pausar();
 }
 
+// Menu de cada semana. Se repite hasta la semana 8 o hasta perder
+void jugarPartida(char nombre[], int estadisticas[], string materias[], int dificultad[],
+                  double notas[], int horario[][FRANJAS], int semana) {
+    char opcion;
+    string resto;
+    while (semana <= SEMANAS && !perdio(estadisticas)) {
+        system("cls");
+        imprimirLinea();
+        cout << "      SEMANA " << semana << " DE " << SEMANAS << endl;
+        imprimirLinea();
+        cout << "1. Armar horario nuevo y jugar la semana\n";
+        cout << "2. Repetir el horario anterior y jugar la semana\n";
+        cout << "3. Ver estado\n";
+        cout << "4. Volver al menú\n";
+        cout << "Seleccione una opción: ";
+        cin >> opcion;
+        getline(cin, resto);
+
+        switch (opcion) {
+            case '1':
+                armarHorario(horario);
+                // sin break: sigue con el case '2' y juega la semana
+            case '2':
+                mostrarHorario(horario);
+                aplicarHorario(estadisticas, notas, dificultad, horario);
+                limitar(estadisticas, notas);
+                mostrarEstadisticas(nombre, estadisticas, materias, notas);
+                semana++;
+                pausar();
+                break;
+            case '3':
+                mostrarEstadisticas(nombre, estadisticas, materias, notas);
+                pausar();
+                break;
+            case '4':
+                return;
+            default:
+                cout << "Opcion inválida. Escriba solo el numero de la opción.\n";
+                pausar();
+        }
+    }
+
+    system("cls");
+    imprimirLinea();
+    cout << "      FIN DEL SEMESTRE\n";
+    imprimirLinea();
+    if (perdio(estadisticas)) {
+        cout << "No aguantaste el semestre.\n";
+    } else {
+        cout << "¡Sobreviviste a la UNAL!\n";
+    }
+    mostrarEstadisticas(nombre, estadisticas, materias, notas);
+    pausar();
+}
+
 
 
 int main() {
@@ -222,10 +338,9 @@ int main() {
 
         switch (opcion) {
             case '1':
-                nuevaPartida(nombre, estadisticas, materias, notas);
-                armarHorario(horario);
-                mostrarHorario(horario);
+                nuevaPartida(nombre, estadisticas, materias, notas, horario);
                 pausar();
+                jugarPartida(nombre, estadisticas, materias, dificultad, notas, horario, 1);
                 break;
             case '2':
                 continuarPartida();
