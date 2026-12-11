@@ -1,0 +1,4 @@
+Calculo Diferencial,4,3
+Programación de Computadores,3,3
+Taller de Ingeniería Electronica,4,3
+Introducción a Ingeniería Electronica,5,3
