@@ -16,12 +16,24 @@ void imprimirLinea() {
     cout << endl;
 }
 
+    //para no escribir presione para continuar todas las veces
+void pausar() {
+    string linea;
+    cout << "\nPresione Enter para continuar...";
+    getline(cin, linea);   // espera a que el usuario presione Enter
+}
+
+// Borra la pantalla y pone un titulo entre lineas
+void encabezado(string texto) {
+    system("cls");
+    imprimirLinea();
+    cout << "  " << texto << endl;
+    imprimirLinea();
+}
+
 
 void mostrarMenu() {
-    system("cls");  // borra la pantalla para que solo quede el menu
-    imprimirLinea();
-    cout << "      SOBREVIVIENDO A LA UNAL\n";
-    imprimirLinea();
+    encabezado("SOBREVIVIENDO A LA UNAL");
     cout << "1. Nueva partida\n";
     cout << "2. Continuar partida\n";
     cout << "3. Instrucciones\n";
@@ -44,6 +56,9 @@ const int FRANJAS = 4;  // mañana, mediodía, tarde y noche
 const string NOMBRES_DIAS[DIAS] = {"Lunes", "Martes", "Miércoles", "Jueves",
                                    "Viernes", "Sábado", "Domingo"};
 const string ACTIVIDADES[5] = {"Clase", "Estudiar", "Trabajar", "Salir", "Dormir"};
+const string NOMBRES_FRANJAS[FRANJAS] = {"Mañana", "Mediodía", "Tarde", "Noche"};
+const string NOMBRES_ESTADISTICAS[NUM_ESTADISTICAS] = {"Dinero", "Energía", "Estrés",
+                                                        "Vida social"};
 
 // Reglas del juego
 const int SEMANAS = 8;
@@ -59,46 +74,120 @@ const int EFECTO[5][NUM_ESTADISTICAS] = {
 // Cuanto sube cada nota por actividad (se divide por la dificultad)
 const double SUBE_NOTA[5] = {0.06, 0.12, 0, 0, 0};
 
-// Pide las 4 actividades de cada dia y las guarda en la matriz
-void armarHorario(int horario[][FRANJAS]) {
-    string linea;
-    bool valido;
-    cout << "\nActividades: 1.Clase 2.Estudiar 3.Trabajar 4.Salir 5.Dormir\n";
-    cout << "Escribe 4 números por día (mañana, mediodía, tarde, noche). Ej: 1125\n";
-    for (int d = 0; d < DIAS; d++) {
-        do {
-            cout << NOMBRES_DIAS[d] << ": ";
-            getline(cin, linea);
-            valido = (linea.size() == FRANJAS);
-            for (int f = 0; f < FRANJAS && valido; f++) {
-                if (linea[f] < '1' || linea[f] > '5') {
-                    valido = false;
-                }
-            }
-            if (!valido) {
-                cout << "Escribe exactamente 4 números del 1 al 5.\n";
-            }
-        } while (!valido);
-
-        for (int f = 0; f < FRANJAS; f++) {
-            horario[d][f] = linea[f] - '0';  // convierte el caracter a numero
-        }
+// Escribe el texto y lo rellena con espacios hasta el ancho, para armar columnas
+void escribirCelda(string texto, int ancho) {
+    cout << texto;
+    for (int i = texto.size(); i < ancho; i++) {
+        cout << ' ';
     }
 }
 
-// Muestra la matriz con el nombre de cada actividad
-void mostrarHorario(int horario[][FRANJAS]) {
-    cout << "\nHorario de la semana:\n";
-    for (int d = 0; d < DIAS; d++) {
-        cout << NOMBRES_DIAS[d] << ": ";
-        for (int f = 0; f < FRANJAS; f++) {
-            cout << ACTIVIDADES[horario[d][f] - 1];
-            if (f < FRANJAS - 1) {
-                cout << ", ";
+// Barra de 20 casillas: cada # vale 5 puntos. Ej: [##########..........] 50 / 100
+void mostrarBarra(int valor) {
+    cout << "[";
+    for (int i = 0; i < 20; i++) {
+        if (i < valor / 5) {
+            cout << '#';
+        } else {
+            cout << '.';
+        }
+    }
+    cout << "] " << valor << " / 100\n";
+}
+
+// Escribe un cambio con su signo. Ej: "Energía -5" o "Dinero +25.000"
+void escribirCambio(int k, int cambio) {
+    cout << NOMBRES_ESTADISTICAS[k] << " ";
+    if (cambio > 0) {
+        cout << "+";
+    }
+    cout << cambio;
+    if (k == DINERO && cambio != 0) {
+        cout << ".000";
+    }
+}
+
+// Explica que hace cada actividad, usando la matriz EFECTO
+void mostrarLeyenda() {
+    cout << "\nActividades:\n";
+    for (int a = 0; a < 5; a++) {
+        cout << "  " << a + 1 << ". ";
+        escribirCelda(ACTIVIDADES[a], 10);
+        if (SUBE_NOTA[a] >= 0.1) {
+            cout << "Notas ++   ";
+        } else if (SUBE_NOTA[a] > 0) {
+            cout << "Notas +    ";
+        }
+        for (int k = 0; k < NUM_ESTADISTICAS; k++) {
+            if (EFECTO[a][k] != 0) {
+                escribirCambio(k, EFECTO[a][k]);
+                cout << "   ";
             }
         }
         cout << endl;
     }
+}
+
+// Muestra el horario como tabla. Los dias desde diasLlenos en adelante salen con "..."
+void mostrarHorario(int horario[][FRANJAS], int diasLlenos) {
+    escribirCelda("", 11);
+    for (int f = 0; f < FRANJAS; f++) {
+        cout << "| ";
+        escribirCelda(NOMBRES_FRANJAS[f], 10);
+    }
+    cout << endl;
+    for (int i = 0; i < 11 + FRANJAS * 12; i++) {
+        cout << '-';
+    }
+    cout << endl;
+    for (int d = 0; d < DIAS; d++) {
+        escribirCelda(NOMBRES_DIAS[d], 11);
+        for (int f = 0; f < FRANJAS; f++) {
+            cout << "| ";
+            if (d < diasLlenos) {
+                escribirCelda(ACTIVIDADES[horario[d][f] - 1], 10);
+            } else {
+                escribirCelda("...", 10);
+            }
+        }
+        cout << endl;
+    }
+}
+
+// Pide las 4 actividades de cada dia y las guarda en la matriz
+// Va dia por dia mostrando la tabla, y al final pregunta si quedo bien
+void armarHorario(int horario[][FRANJAS]) {
+    string linea;
+    bool valido;
+    do {
+        for (int d = 0; d < DIAS; d++) {
+            encabezado("ARMA TU HORARIO");
+            mostrarHorario(horario, d);
+            mostrarLeyenda();
+            cout << "\nEscribe 4 números (mañana, mediodía, tarde, noche). Ej: 1125\n";
+            do {
+                cout << NOMBRES_DIAS[d] << ": ";
+                getline(cin, linea);
+                valido = (linea.size() == FRANJAS);
+                for (int f = 0; f < FRANJAS && valido; f++) {
+                    if (linea[f] < '1' || linea[f] > '5') {
+                        valido = false;
+                    }
+                }
+                if (!valido) {
+                    cout << "Escribe exactamente 4 números del 1 al 5.\n";
+                }
+            } while (!valido);
+
+            for (int f = 0; f < FRANJAS; f++) {
+                horario[d][f] = linea[f] - '0';  // convierte el caracter a numero
+            }
+        }
+        encabezado("ARMA TU HORARIO");
+        mostrarHorario(horario, DIAS);
+        cout << "\n¿Así está bien? (s = sí, n = volver a armarlo): ";
+        getline(cin, linea);
+    } while (linea == "n" || linea == "N");
 }
 
 // Lee materias.txt. Cada linea es: nombre,creditos,dificultad
@@ -189,32 +278,70 @@ int cargarEventos(string eventos[], int efectos[][NUM_ESTADISTICAS], int siguien
 }
 
 // Funcion recursiva: aplica el evento e y, si dispara otro, se llama a si misma
+// Muestra que cambio cada evento y hace una pausa antes del siguiente
 void aplicarEvento(int e, string eventos[], int efectos[][NUM_ESTADISTICAS], int siguiente[],
                    int estadisticas[]) {
-    cout << "Evento: " << eventos[e] << endl;
+    cout << "\n>> " << eventos[e] << endl;
     for (int k = 0; k < NUM_ESTADISTICAS; k++) {
         estadisticas[k] += efectos[e][k];
+        if (efectos[e][k] != 0) {
+            cout << "   ";
+            escribirCambio(k, efectos[e][k]);
+            cout << endl;
+        }
     }
     if (siguiente[e] != -1) {
+        pausar();
+        cout << "\nY por eso...\n";
         aplicarEvento(siguiente[e], eventos, efectos, siguiente, estadisticas);
     }
 }
 
+// Estadisticas con barras y notas en columnas
 void mostrarEstadisticas(char nombre[], int estadisticas[], string materias[], double notas[]) {
     cout << "\nEstudiante: " << nombre << endl;
-    cout << "Dinero:      $" << estadisticas[DINERO] << ".000\n";
-    cout << "Energía:     " << estadisticas[ENERGIA] << " / 100\n";
-    cout << "Estrés:      " << estadisticas[ESTRES] << " / 100\n";
-    cout << "Vida social: " << estadisticas[SOCIAL] << " / 100\n";
+    cout << "Dinero:       $" << estadisticas[DINERO] << ".000\n";
+    cout << "Energía:      ";
+    mostrarBarra(estadisticas[ENERGIA]);
+    cout << "Estrés:       ";
+    mostrarBarra(estadisticas[ESTRES]);
+    cout << "Vida social:  ";
+    mostrarBarra(estadisticas[SOCIAL]);
+    cout << "\nNotas:\n";
     for (int i = 0; i < NUM_MATERIAS; i++) {
-        cout << materias[i] << ": " << notas[i] << endl;
+        cout << "  ";
+        escribirCelda(materias[i], 40);
+        if (notas[i] >= 3.0) {
+            cout << "Aprobando   ";
+        } else {
+            cout << "Perdiendo   ";
+        }
+        cout << notas[i] << endl;
     }
+}
+
+// Consejos cuando una estadistica esta en peligro
+void mostrarAlertas(int estadisticas[]) {
+    if (estadisticas[ENERGIA] <= 30) {
+        cout << "\n¡Cuidado! Estás agotado: pon más Dormir en tu horario.";
+    }
+    if (estadisticas[ESTRES] >= 70) {
+        cout << "\n¡Cuidado! Mucho estrés: sal con amigos o duerme más.";
+    }
+    if (estadisticas[SOCIAL] <= 30) {
+        cout << "\n¡Cuidado! Te estás aislando: sal con tus amigos.";
+    }
+    if (estadisticas[DINERO] <= 80) {
+        cout << "\n¡Cuidado! Te queda poca plata: trabaja un poco.";
+    }
+    cout << endl;
 }
 
 // Pide el nombre y pone los valores iniciales en los arreglos
 void nuevaPartida(char nombre[], int estadisticas[], string materias[], double notas[],
                   int horario[][FRANJAS]) {
     string texto;
+    encabezado("NUEVA PARTIDA");
     cout << "\n¿Cómo te llamas? ";
     getline(cin, texto);
 
@@ -241,17 +368,8 @@ void nuevaPartida(char nombre[], int estadisticas[], string materias[], double n
         }
     }
 
+    cout << "\n¡Bienvenido a la UNAL, " << nombre << "! Así empiezas el semestre:\n";
     mostrarEstadisticas(nombre, estadisticas, materias, notas);
-}
-
-//Para poner iguales y separar las lineas del menu
-
-
-    //para no escribir presione para continuar todas las veces
-void pausar() {
-    string linea;
-    cout << "\nPresione Enter para continuar...";
-    getline(cin, linea);   // espera a que el usuario presione Enter
 }
 
 // Guarda en partida.txt: nombre, semana, estadisticas, notas y horario
@@ -359,21 +477,70 @@ void mostrarResultado(int estadisticas[], double notas[], int creditos[]) {
     }
 }
 
+// Juega la semana paso a paso: horario, actividades, evento y resumen
+void jugarSemana(char nombre[], int estadisticas[], string materias[], int dificultad[],
+                 double notas[], int horario[][FRANJAS], string eventos[],
+                 int efectos[][NUM_ESTADISTICAS], int siguiente[], int numEventos, int semana) {
+    string titulo = "SEMANA " + to_string(semana) + " - ";
+
+    // Paso 1: el horario de la semana
+    encabezado(titulo + "TU HORARIO");
+    mostrarHorario(horario, DIAS);
+    pausar();
+
+    // Paso 2: que hiciste y como te cambio
+    encabezado(titulo + "TUS ACTIVIDADES");
+    int conteo[5] = {0, 0, 0, 0, 0};
+    for (int d = 0; d < DIAS; d++) {
+        for (int f = 0; f < FRANJAS; f++) {
+            conteo[horario[d][f] - 1]++;
+        }
+    }
+    cout << "Esta semana hiciste:\n";
+    for (int a = 0; a < 5; a++) {
+        cout << "  " << conteo[a] << " x " << ACTIVIDADES[a] << endl;
+    }
+    int antes[NUM_ESTADISTICAS];
+    for (int k = 0; k < NUM_ESTADISTICAS; k++) {
+        antes[k] = estadisticas[k];
+    }
+    aplicarHorario(estadisticas, notas, dificultad, horario);
+    limitar(estadisticas, notas);
+    cout << "\nEn total:\n";
+    for (int k = 0; k < NUM_ESTADISTICAS; k++) {
+        cout << "  ";
+        escribirCambio(k, estadisticas[k] - antes[k]);
+        cout << endl;
+    }
+    pausar();
+
+    // Paso 3: el evento aleatorio
+    encabezado(titulo + "EVENTO DE LA SEMANA");
+    aplicarEvento(rand() % numEventos, eventos, efectos, siguiente, estadisticas);
+    limitar(estadisticas, notas);
+    pausar();
+
+    // Paso 4: como quedaste
+    encabezado(titulo + "ASÍ TERMINAS LA SEMANA");
+    mostrarEstadisticas(nombre, estadisticas, materias, notas);
+    pausar();
+}
+
 // Menu de cada semana. Se repite hasta la semana 8 o hasta perder
+// Muestra el estado y los avisos antes de elegir
 void jugarPartida(char nombre[], int estadisticas[], string materias[], int creditos[],
                   int dificultad[], double notas[], int horario[][FRANJAS], string eventos[],
                   int efectos[][NUM_ESTADISTICAS], int siguiente[], int numEventos, int semana) {
     char opcion;
     string resto;
     while (semana <= SEMANAS && !perdio(estadisticas)) {
-        system("cls");
-        imprimirLinea();
-        cout << "      SEMANA " << semana << " DE " << SEMANAS << endl;
-        imprimirLinea();
-        cout << "1. Armar horario nuevo y jugar la semana\n";
-        cout << "2. Repetir el horario anterior y jugar la semana\n";
-        cout << "3. Ver estado\n";
-        cout << "4. Guardar y volver al menú\n";
+        encabezado("SEMANA " + to_string(semana) + " DE " + to_string(SEMANAS));
+        mostrarEstadisticas(nombre, estadisticas, materias, notas);
+        mostrarAlertas(estadisticas);
+        cout << "\n¿Qué quieres hacer?\n";
+        cout << "1. Armar un horario nuevo\n";
+        cout << "2. Repetir el horario de la semana pasada\n";
+        cout << "3. Guardar y volver al menú\n";
         cout << "Seleccione una opción: ";
         cin >> opcion;
         getline(cin, resto);
@@ -383,19 +550,11 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int cred
                 armarHorario(horario);
                 // sin break: sigue con el case '2' y juega la semana
             case '2':
-                mostrarHorario(horario);
-                aplicarHorario(estadisticas, notas, dificultad, horario);
-                aplicarEvento(rand() % numEventos, eventos, efectos, siguiente, estadisticas);
-                limitar(estadisticas, notas);
-                mostrarEstadisticas(nombre, estadisticas, materias, notas);
+                jugarSemana(nombre, estadisticas, materias, dificultad, notas, horario,
+                            eventos, efectos, siguiente, numEventos, semana);
                 semana++;
-                pausar();
                 break;
             case '3':
-                mostrarEstadisticas(nombre, estadisticas, materias, notas);
-                pausar();
-                break;
-            case '4':
                 guardarPartida(nombre, estadisticas, notas, horario, semana);
                 pausar();
                 return;
@@ -405,16 +564,22 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int cred
         }
     }
 
-    system("cls");
-    imprimirLinea();
-    cout << "      FIN DEL SEMESTRE\n";
-    imprimirLinea();
-    if (perdio(estadisticas)) {
-        cout << "No aguantaste el semestre.\n";
+    encabezado("FIN DEL SEMESTRE");
+    if (estadisticas[DINERO] <= 0) {
+        cout << "Te quedaste sin plata y tuviste que dejar la U.\n";
+    } else if (estadisticas[ENERGIA] <= 0) {
+        cout << "Te quedaste sin energía y colapsaste.\n";
+    } else if (estadisticas[ESTRES] >= 100) {
+        cout << "El estrés pudo contigo.\n";
+    } else if (estadisticas[SOCIAL] <= 0) {
+        cout << "Te quedaste solo y abandonaste el semestre.\n";
     } else {
         cout << "¡Sobreviviste a la UNAL!\n";
     }
     mostrarEstadisticas(nombre, estadisticas, materias, notas);
+    pausar();
+
+    encabezado("TU RESULTADO");
     mostrarResultado(estadisticas, notas, creditos);
     pausar();
 }
