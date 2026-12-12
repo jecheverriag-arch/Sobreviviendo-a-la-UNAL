@@ -5,7 +5,7 @@
 #include <string>
 #include <cstdlib>  // para el cls y rand()
 #include <ctime>    // para time(), la semilla de rand()
-#include <locale.h> //para las Ã±'s
+#include <locale.h> //para las ñ's
 using namespace std;
 
 
@@ -26,7 +26,7 @@ void mostrarMenu() {
     cout << "2. Continuar partida\n";
     cout << "3. Instrucciones\n";
     cout << "4. Salir\n";
-    cout << "Seleccione una opciÃ³n: ";
+    cout << "Seleccione una opción: ";
 }
 
 // Posiciones del arreglo estadisticas[]
@@ -40,9 +40,9 @@ const int TAM_NOMBRE = 50;
 
 // Datos del horario
 const int DIAS = 7;
-const int FRANJAS = 4;  // maÃ±ana, mediodÃ­a, tarde y noche
-const string NOMBRES_DIAS[DIAS] = {"Lunes", "Martes", "MiÃ©rcoles", "Jueves",
-                                   "Viernes", "SÃ¡bado", "Domingo"};
+const int FRANJAS = 4;  // mañana, mediodía, tarde y noche
+const string NOMBRES_DIAS[DIAS] = {"Lunes", "Martes", "Miércoles", "Jueves",
+                                   "Viernes", "Sábado", "Domingo"};
 const string ACTIVIDADES[5] = {"Clase", "Estudiar", "Trabajar", "Salir", "Dormir"};
 
 // Reglas del juego
@@ -64,7 +64,7 @@ void armarHorario(int horario[][FRANJAS]) {
     string linea;
     bool valido;
     cout << "\nActividades: 1.Clase 2.Estudiar 3.Trabajar 4.Salir 5.Dormir\n";
-    cout << "Escribe 4 nÃºmeros por dÃ­a (maÃ±ana, mediodÃ­a, tarde, noche). Ej: 1125\n";
+    cout << "Escribe 4 números por día (mañana, mediodía, tarde, noche). Ej: 1125\n";
     for (int d = 0; d < DIAS; d++) {
         do {
             cout << NOMBRES_DIAS[d] << ": ";
@@ -76,7 +76,7 @@ void armarHorario(int horario[][FRANJAS]) {
                 }
             }
             if (!valido) {
-                cout << "Escribe exactamente 4 nÃºmeros del 1 al 5.\n";
+                cout << "Escribe exactamente 4 números del 1 al 5.\n";
             }
         } while (!valido);
 
@@ -203,8 +203,8 @@ void aplicarEvento(int e, string eventos[], int efectos[][NUM_ESTADISTICAS], int
 void mostrarEstadisticas(char nombre[], int estadisticas[], string materias[], double notas[]) {
     cout << "\nEstudiante: " << nombre << endl;
     cout << "Dinero:      $" << estadisticas[DINERO] << ".000\n";
-    cout << "EnergÃ­a:     " << estadisticas[ENERGIA] << " / 100\n";
-    cout << "EstrÃ©s:      " << estadisticas[ESTRES] << " / 100\n";
+    cout << "Energía:     " << estadisticas[ENERGIA] << " / 100\n";
+    cout << "Estrés:      " << estadisticas[ESTRES] << " / 100\n";
     cout << "Vida social: " << estadisticas[SOCIAL] << " / 100\n";
     for (int i = 0; i < NUM_MATERIAS; i++) {
         cout << materias[i] << ": " << notas[i] << endl;
@@ -215,7 +215,7 @@ void mostrarEstadisticas(char nombre[], int estadisticas[], string materias[], d
 void nuevaPartida(char nombre[], int estadisticas[], string materias[], double notas[],
                   int horario[][FRANJAS]) {
     string texto;
-    cout << "\nÂ¿CÃ³mo te llamas? ";
+    cout << "\n¿Cómo te llamas? ";
     getline(cin, texto);
 
     // Copia el texto al arreglo de caracteres, sin pasarse del tamano
@@ -254,15 +254,55 @@ void pausar() {
     getline(cin, linea);   // espera a que el usuario presione Enter
 }
 
-//Un intento de cargar partida
-void continuarPartida() {
-    ifstream archivo("partida.txt");
-    if (archivo.is_open()) {
-        cout << "\n[Continuar] Cargando partida...\n";
-        archivo.close();
-    } else {
-        cout << "\nNo hay ninguna partida guardada.\n";
+// Guarda en partida.txt: nombre, semana, estadisticas, notas y horario
+void guardarPartida(char nombre[], int estadisticas[], double notas[], int horario[][FRANJAS],
+                    int semana) {
+    ofstream archivo("partida.txt");
+    archivo << nombre << "\n" << semana << "\n";
+    for (int k = 0; k < NUM_ESTADISTICAS; k++) {
+        archivo << estadisticas[k] << " ";
     }
+    archivo << "\n";
+    for (int m = 0; m < NUM_MATERIAS; m++) {
+        archivo << notas[m] << " ";
+    }
+    archivo << "\n";
+    for (int d = 0; d < DIAS; d++) {
+        for (int f = 0; f < FRANJAS; f++) {
+            archivo << horario[d][f] << " ";
+        }
+        archivo << "\n";
+    }
+    archivo.close();
+    cout << "\nPartida guardada.\n";
+}
+
+// Lee partida.txt en el mismo orden en que se guardo.
+// Retorna la semana guardada, o 0 si no hay partida.
+int cargarPartida(char nombre[], int estadisticas[], double notas[], int horario[][FRANJAS]) {
+    ifstream archivo("partida.txt");
+    if (!archivo.is_open()) {
+        return 0;
+    }
+    int semana;
+    archivo.getline(nombre, TAM_NOMBRE);
+    archivo >> semana;
+    for (int k = 0; k < NUM_ESTADISTICAS; k++) {
+        archivo >> estadisticas[k];
+    }
+    for (int m = 0; m < NUM_MATERIAS; m++) {
+        archivo >> notas[m];
+    }
+    for (int d = 0; d < DIAS; d++) {
+        for (int f = 0; f < FRANJAS; f++) {
+            archivo >> horario[d][f];
+        }
+    }
+    if (archivo.fail()) {
+        semana = 0;  // el archivo esta danado o es de otra version del juego
+    }
+    archivo.close();
+    return semana;
 }
 
 
@@ -275,26 +315,53 @@ void mostrarInstrucciones() {
     imprimirLinea();
     cout << "Eres un estudiante de primer semestre de la UNAL.\n";
     cout << "Tu meta es llegar a la semana 8 sin quebrar, sin colapsar\n";
-    cout << "de estrÃ©s y aprobando tus materias.\n\n";
-    cout << "Cada semana armas tu horario y cada dÃ­a eliges que hacer:\n";
-    cout << "  - Estudiar:   sube las notas, gasta energÃ­a.\n";
+    cout << "de estrés y aprobando tus materias.\n\n";
+    cout << "Cada semana armas tu horario y cada día eliges que hacer:\n";
+    cout << "  - Estudiar:   sube las notas, gasta energía.\n";
     cout << "  - Ir a clase: sube las notas un poco.\n";
-    cout << "  - Trabajar:   da dinero, quita tiempo y energÃ­a.\n";
-    cout << "  - Salir:      baja el estrÃ©s, cuesta dinero.\n";
-    cout << "  - Dormir:     recupera energÃ­a.\n\n";
+    cout << "  - Trabajar:   da dinero, quita tiempo y energía.\n";
+    cout << "  - Salir:      baja el estrés, cuesta dinero.\n";
+    cout << "  - Dormir:     recupera energía.\n\n";
     cout << "Cuidado con los eventos aleatorios: parciales, paros,\n";
     cout << "gripas, becas y el temido fin de mes sin plata.\n\n";
     cout << "La partida termina al final del semestre, o antes si\n";
-    cout << "tu dinero, energÃ­a o vida social llegan a cero, o si\n";
-    cout << "el estrÃ©s llega a 100.\n";
-    cout << "Al final verÃ¡s tu P.A.P.A y tu tÃ­tulo de desempeÃ±o.\n";
+    cout << "tu dinero, energía o vida social llegan a cero, o si\n";
+    cout << "el estrés llega a 100.\n";
+    cout << "Al final verás tu P.A.P.A y tu título de desempeño.\n";
     imprimirLinea();
     pausar();
 }
 
+// P.A.P.A: promedio de las notas ponderado por los creditos
+double calcularPAPA(double notas[], int creditos[]) {
+    double suma = 0;
+    int totalCreditos = 0;
+    for (int m = 0; m < NUM_MATERIAS; m++) {
+        suma += notas[m] * creditos[m];
+        totalCreditos += creditos[m];
+    }
+    return suma / totalCreditos;
+}
+
+// Muestra el P.A.P.A y el titulo segun el desempeno
+void mostrarResultado(int estadisticas[], double notas[], int creditos[]) {
+    double papa = calcularPAPA(notas, creditos);
+    cout << "\nP.A.P.A: " << papa << endl;
+    cout << "Título: ";
+    if (perdio(estadisticas)) {
+        cout << "Canceló el semestre\n";
+    } else if (papa >= 4.0) {
+        cout << "Tremenda pepa\n";
+    } else if (papa >= 3.0) {
+        cout << "Raspando\n";
+    } else {
+        cout << "Bajo rendimiento académico\n";
+    }
+}
+
 // Menu de cada semana. Se repite hasta la semana 8 o hasta perder
-void jugarPartida(char nombre[], int estadisticas[], string materias[], int dificultad[],
-                  double notas[], int horario[][FRANJAS], string eventos[],
+void jugarPartida(char nombre[], int estadisticas[], string materias[], int creditos[],
+                  int dificultad[], double notas[], int horario[][FRANJAS], string eventos[],
                   int efectos[][NUM_ESTADISTICAS], int siguiente[], int numEventos, int semana) {
     char opcion;
     string resto;
@@ -306,8 +373,8 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int difi
         cout << "1. Armar horario nuevo y jugar la semana\n";
         cout << "2. Repetir el horario anterior y jugar la semana\n";
         cout << "3. Ver estado\n";
-        cout << "4. Volver al menÃº\n";
-        cout << "Seleccione una opciÃ³n: ";
+        cout << "4. Guardar y volver al menú\n";
+        cout << "Seleccione una opción: ";
         cin >> opcion;
         getline(cin, resto);
 
@@ -329,9 +396,11 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int difi
                 pausar();
                 break;
             case '4':
+                guardarPartida(nombre, estadisticas, notas, horario, semana);
+                pausar();
                 return;
             default:
-                cout << "Opcion invÃ¡lida. Escriba solo el numero de la opciÃ³n.\n";
+                cout << "Opcion inválida. Escriba solo el numero de la opción.\n";
                 pausar();
         }
     }
@@ -343,16 +412,17 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int difi
     if (perdio(estadisticas)) {
         cout << "No aguantaste el semestre.\n";
     } else {
-        cout << "Â¡Sobreviviste a la UNAL!\n";
+        cout << "¡Sobreviviste a la UNAL!\n";
     }
     mostrarEstadisticas(nombre, estadisticas, materias, notas);
+    mostrarResultado(estadisticas, notas, creditos);
     pausar();
 }
 
 
 
 int main() {
-	setlocale(LC_ALL, "Spanish"); //letras en espaÃ±ol
+	setlocale(LC_ALL, "Spanish"); //letras en español
     // Datos del usuario y sus estadisticas
     char nombre[TAM_NOMBRE];
     int estadisticas[NUM_ESTADISTICAS];
@@ -363,7 +433,7 @@ int main() {
     int creditos[NUM_MATERIAS];
     int dificultad[NUM_MATERIAS];
     if (!cargarMaterias(materias, creditos, dificultad)) {
-        cout << "No se encontrÃ³ el archivo materias.txt\n";
+        cout << "No se encontró el archivo materias.txt\n";
         return 0;
     }
 
@@ -374,12 +444,13 @@ int main() {
     int siguiente[MAX_EVENTOS];
     int numEventos = cargarEventos(eventos, efectos, siguiente);
     if (numEventos == 0) {
-        cout << "No se encontrÃ³ el archivo eventos.txt\n";
+        cout << "No se encontró el archivo eventos.txt\n";
         return 0;
     }
 
     // Horario: horario[dia][franja] guarda el numero de la actividad
     int horario[DIAS][FRANJAS];
+    int semana;  // semana en la que va la partida cargada
 
     char opcion;
     string resto;
@@ -392,12 +463,18 @@ int main() {
             case '1':
                 nuevaPartida(nombre, estadisticas, materias, notas, horario);
                 pausar();
-                jugarPartida(nombre, estadisticas, materias, dificultad, notas, horario,
+                jugarPartida(nombre, estadisticas, materias, creditos, dificultad, notas, horario,
                              eventos, efectos, siguiente, numEventos, 1);
                 break;
             case '2':
-                continuarPartida();
-                pausar();
+                semana = cargarPartida(nombre, estadisticas, notas, horario);
+                if (semana == 0) {
+                    cout << "\nNo hay ninguna partida guardada.\n";
+                    pausar();
+                } else {
+                    jugarPartida(nombre, estadisticas, materias, creditos, dificultad, notas, horario,
+                                 eventos, efectos, siguiente, numEventos, semana);
+                }
                 break;
             case '3':
                 mostrarInstrucciones();
@@ -406,7 +483,7 @@ int main() {
                 cout << "\nGracias por jugar Sobreviviendo a la UNAL. Hasta pronto!\n";
                 break;
             default:
-                cout << "Opcion invÃ¡lida. Escriba solo el numero de la opciÃ³n.\n";
+                cout << "Opcion inválida. Escriba solo el numero de la opción.\n";
                 pausar();
         }
     } while (opcion != '4');
