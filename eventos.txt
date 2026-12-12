@@ -1,10 +1,11 @@
 Semana tranquila,0,0,0,0,-1
 Semana de parciales,0,-10,15,0,9
 Paro estudiantil: no hay clases,0,10,-10,5,-1
-Te dio gripa,-15,-25,5,0,-1
+Te dio gripa,-15,-15,5,0,-1
 Te ganaste una beca,150,0,-10,0,-1
 Fin de mes sin plata,-60,0,10,0,6
-Toca comer solo arroz,0,-15,5,0,-1
+Toca comer solo arroz,0,-10,5,0,-1
 Fiesta de la facultad,-30,-10,-15,15,8
-Guayabo al otro dia,0,-20,5,0,-1
-Trasnocho estudiando,0,-15,5,0,-1
+Guayabo al otro dia,0,-10,5,0,-1
+Trasnocho estudiando,0,-10,5,0,-1
+Puente festivo,0,20,-10,0,-1
