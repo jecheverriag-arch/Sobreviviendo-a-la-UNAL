@@ -62,17 +62,17 @@ const string NOMBRES_ESTADISTICAS[NUM_ESTADISTICAS] = {"Dinero", "Energía", "Est
 
 // Reglas del juego
 const int SEMANAS = 8;
-const int GASTOS_SEMANA = 40;  // comida y transporte, en miles de pesos
+const int GASTOS_SEMANA = 35;  // comida y transporte, en miles de pesos
 // Lo que cambia cada actividad en {dinero, energia, estres, vida social}
 const int EFECTO[5][NUM_ESTADISTICAS] = {
     {  0,  -5,  2, 0},  // Clase
     {  0,  -8,  4, 0},  // Estudiar
     { 25,  -8,  3, 0},  // Trabajar
     {-20,  -3, -8, 8},  // Salir
-    {  0,  15, -3, 0}   // Dormir
+    {  0,  18, -3, 0}   // Dormir
 };
 // Cuanto sube cada nota por actividad (se divide por la dificultad)
-const double SUBE_NOTA[5] = {0.06, 0.12, 0, 0, 0};
+const double SUBE_NOTA[5] = {0.07, 0.14, 0, 0, 0};
 
 // Escribe el texto y lo rellena con espacios hasta el ancho, para armar columnas
 void escribirCelda(string texto, int ancho) {
@@ -251,12 +251,12 @@ bool perdio(int estadisticas[]) {
            estadisticas[ESTRES] >= 100 || estadisticas[SOCIAL] <= 0;
 }
 
-// Lee eventos.txt. Cada linea es: nombre,dinero,energia,estres,social,siguiente
+// Lee el archivo de eventos. Cada linea es: nombre,dinero,energia,estres,social,siguiente
 // "siguiente" es la linea (contando desde 0) del evento que se dispara despues, o -1 si ninguno.
 // Retorna cuantos eventos leyo.
 const int MAX_EVENTOS = 20;
 int cargarEventos(string eventos[], int efectos[][NUM_ESTADISTICAS], int siguiente[]) {
-    ifstream archivo("eventos.txt");
+    ifstream archivo("eventos_facil.txt");  // archivo con los eventos aleatorios
     if (!archivo.is_open()) {
         return 0;
     }
@@ -609,7 +609,7 @@ int main() {
     int siguiente[MAX_EVENTOS];
     int numEventos = cargarEventos(eventos, efectos, siguiente);
     if (numEventos == 0) {
-        cout << "No se encontró el archivo eventos.txt\n";
+        cout << "No se encontró el archivo eventos_facil.txt\n";
         return 0;
     }
 
