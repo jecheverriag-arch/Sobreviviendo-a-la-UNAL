@@ -6,14 +6,31 @@
 #include <cstdlib>  // para el cls y rand()
 #include <ctime>    // para time(), la semilla de rand()
 #include <locale.h> //para las ñ's
+#include <windows.h> // para SetConsoleTextAttribute (colores)
 using namespace std;
 
+// Numeros de color de la consola de Windows
+const int AZUL = 9;
+const int VERDE = 10;
+const int CIAN = 11;
+const int ROJO = 12;
+const int MAGENTA = 13;
+const int AMARILLO = 14;
+const int BLANCO = 15;
+const int GRIS = 7;  // el color normal de la consola
+
+// Cambia el color del texto que se escriba despues
+void color(int c) {
+    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), c);
+}
 
 void imprimirLinea() {
+    color(CIAN);
     for (int i = 0; i < 50; i++) {
         cout << '=';
     }
     cout << endl;
+    color(GRIS);
 }
 
     //para no escribir presione para continuar todas las veces
@@ -27,18 +44,34 @@ void pausar() {
 void encabezado(string texto) {
     system("cls");
     imprimirLinea();
+    color(AMARILLO);
     cout << "  " << texto << endl;
     imprimirLinea();
 }
 
+// Escribe una opcion de menu: el numero en amarillo y el texto en blanco
+void escribirOpcion(char numero, string texto) {
+    color(AMARILLO);
+    cout << "  [" << numero << "] ";
+    color(BLANCO);
+    cout << texto << endl;
+    color(GRIS);
+}
+
+// Escribe un mensaje de error en rojo
+void escribirError(string texto) {
+    color(ROJO);
+    cout << texto << endl;
+    color(GRIS);
+}
 
 void mostrarMenu() {
     encabezado("SOBREVIVIENDO A LA UNAL");
-    cout << "1. Nueva partida\n";
-    cout << "2. Continuar partida\n";
-    cout << "3. Instrucciones\n";
-    cout << "4. Salir\n";
-    cout << "Seleccione una opción: ";
+    escribirOpcion('1', "Nueva partida");
+    escribirOpcion('2', "Continuar partida");
+    escribirOpcion('3', "Instrucciones");
+    escribirOpcion('4', "Salir");
+    cout << "\nSeleccione una opción: ";
 }
 
 // Posiciones del arreglo estadisticas[]
@@ -59,6 +92,8 @@ const string ACTIVIDADES[5] = {"Clase", "Estudiar", "Trabajar", "Salir", "Dormir
 const string NOMBRES_FRANJAS[FRANJAS] = {"Mañana", "Mediodía", "Tarde", "Noche"};
 const string NOMBRES_ESTADISTICAS[NUM_ESTADISTICAS] = {"Dinero", "Energía", "Estrés",
                                                         "Vida social"};
+// Color de cada actividad: Clase, Estudiar, Trabajar, Salir, Dormir
+const int COLOR_ACTIVIDAD[5] = {AZUL, CIAN, AMARILLO, MAGENTA, VERDE};
 
 // Reglas del juego
 const int SEMANAS = 8;
@@ -83,7 +118,20 @@ void escribirCelda(string texto, int ancho) {
 }
 
 // Barra de 20 casillas: cada # vale 5 puntos. Ej: [##########..........] 50 / 100
-void mostrarBarra(int valor) {
+// La barra sale verde si vas bien, amarilla si vas regular y roja si vas mal.
+// altoEsBueno es true para energia y vida social, y false para estres (mucho estres es malo).
+void mostrarBarra(int valor, bool altoEsBueno) {
+    int nivel = valor;
+    if (!altoEsBueno) {
+        nivel = 100 - valor;
+    }
+    if (nivel >= 60) {
+        color(VERDE);
+    } else if (nivel >= 30) {
+        color(AMARILLO);
+    } else {
+        color(ROJO);
+    }
     cout << "[";
     for (int i = 0; i < 20; i++) {
         if (i < valor / 5) {
@@ -93,11 +141,24 @@ void mostrarBarra(int valor) {
         }
     }
     cout << "] " << valor << " / 100\n";
+    color(GRIS);
 }
 
 // Escribe un cambio con su signo. Ej: "Energía -5" o "Dinero +25.000"
+// En verde si el cambio es bueno y en rojo si es malo (en el estres es al reves)
 void escribirCambio(int k, int cambio) {
     cout << NOMBRES_ESTADISTICAS[k] << " ";
+    bool bueno = (cambio > 0);
+    if (k == ESTRES) {
+        bueno = (cambio < 0);
+    }
+    if (cambio == 0) {
+        color(GRIS);
+    } else if (bueno) {
+        color(VERDE);
+    } else {
+        color(ROJO);
+    }
     if (cambio > 0) {
         cout << "+";
     }
@@ -105,14 +166,18 @@ void escribirCambio(int k, int cambio) {
     if (k == DINERO && cambio != 0) {
         cout << ".000";
     }
+    color(GRIS);
 }
 
 // Explica que hace cada actividad, usando la matriz EFECTO
 void mostrarLeyenda() {
     cout << "\nActividades:\n";
     for (int a = 0; a < 5; a++) {
-        cout << "  " << a + 1 << ". ";
+        color(AMARILLO);
+        cout << "  [" << a + 1 << "] ";
+        color(COLOR_ACTIVIDAD[a]);
         escribirCelda(ACTIVIDADES[a], 10);
+        color(GRIS);
         if (SUBE_NOTA[a] >= 0.1) {
             cout << "Notas ++   ";
         } else if (SUBE_NOTA[a] > 0) {
@@ -129,29 +194,39 @@ void mostrarLeyenda() {
 }
 
 // Muestra el horario como tabla. Los dias desde diasLlenos en adelante salen con "..."
+// Encabezados en blanco, lineas en cian y cada actividad con su color
 void mostrarHorario(int horario[][FRANJAS], int diasLlenos) {
+    color(BLANCO);
     escribirCelda("", 11);
     for (int f = 0; f < FRANJAS; f++) {
+        color(CIAN);
         cout << "| ";
+        color(BLANCO);
         escribirCelda(NOMBRES_FRANJAS[f], 10);
     }
     cout << endl;
+    color(CIAN);
     for (int i = 0; i < 11 + FRANJAS * 12; i++) {
         cout << '-';
     }
     cout << endl;
     for (int d = 0; d < DIAS; d++) {
+        color(BLANCO);
         escribirCelda(NOMBRES_DIAS[d], 11);
         for (int f = 0; f < FRANJAS; f++) {
+            color(CIAN);
             cout << "| ";
             if (d < diasLlenos) {
+                color(COLOR_ACTIVIDAD[horario[d][f] - 1]);
                 escribirCelda(ACTIVIDADES[horario[d][f] - 1], 10);
             } else {
+                color(GRIS);
                 escribirCelda("...", 10);
             }
         }
         cout << endl;
     }
+    color(GRIS);
 }
 
 // Pide las 4 actividades de cada dia y las guarda en la matriz
@@ -175,7 +250,7 @@ void armarHorario(int horario[][FRANJAS]) {
                     }
                 }
                 if (!valido) {
-                    cout << "Escribe exactamente 4 números del 1 al 5.\n";
+                    escribirError("Escribe exactamente 4 números del 1 al 5.");
                 }
             } while (!valido);
 
@@ -281,7 +356,9 @@ int cargarEventos(string eventos[], int efectos[][NUM_ESTADISTICAS], int siguien
 // Muestra que cambio cada evento y hace una pausa antes del siguiente
 void aplicarEvento(int e, string eventos[], int efectos[][NUM_ESTADISTICAS], int siguiente[],
                    int estadisticas[]) {
+    color(MAGENTA);  // los eventos salen en magenta
     cout << "\n>> " << eventos[e] << endl;
+    color(GRIS);
     for (int k = 0; k < NUM_ESTADISTICAS; k++) {
         estadisticas[k] += efectos[e][k];
         if (efectos[e][k] != 0) {
@@ -298,30 +375,46 @@ void aplicarEvento(int e, string eventos[], int efectos[][NUM_ESTADISTICAS], int
 }
 
 // Estadisticas con barras y notas en columnas
+// Con colores: dinero en verde o rojo, barras de colores y notas aprobando/perdiendo
 void mostrarEstadisticas(char nombre[], int estadisticas[], string materias[], double notas[]) {
-    cout << "\nEstudiante: " << nombre << endl;
-    cout << "Dinero:       $" << estadisticas[DINERO] << ".000\n";
+    cout << "\nEstudiante: ";
+    color(BLANCO);
+    cout << nombre << endl;
+    color(GRIS);
+    cout << "Dinero:       ";
+    if (estadisticas[DINERO] <= 80) {
+        color(ROJO);
+    } else {
+        color(VERDE);
+    }
+    cout << "$" << estadisticas[DINERO] << ".000\n";
+    color(GRIS);
     cout << "Energía:      ";
-    mostrarBarra(estadisticas[ENERGIA]);
+    mostrarBarra(estadisticas[ENERGIA], true);
     cout << "Estrés:       ";
-    mostrarBarra(estadisticas[ESTRES]);
+    mostrarBarra(estadisticas[ESTRES], false);
     cout << "Vida social:  ";
-    mostrarBarra(estadisticas[SOCIAL]);
+    mostrarBarra(estadisticas[SOCIAL], true);
     cout << "\nNotas:\n";
     for (int i = 0; i < NUM_MATERIAS; i++) {
         cout << "  ";
         escribirCelda(materias[i], 40);
         if (notas[i] >= 3.0) {
+            color(VERDE);
             cout << "Aprobando   ";
         } else {
+            color(ROJO);
             cout << "Perdiendo   ";
         }
         cout << notas[i] << endl;
+        color(GRIS);
     }
 }
 
 // Consejos cuando una estadistica esta en peligro
+// Los consejos salen en rojo
 void mostrarAlertas(int estadisticas[]) {
+    color(ROJO);
     if (estadisticas[ENERGIA] <= 30) {
         cout << "\n¡Cuidado! Estás agotado: pon más Dormir en tu horario.";
     }
@@ -335,6 +428,7 @@ void mostrarAlertas(int estadisticas[]) {
         cout << "\n¡Cuidado! Te queda poca plata: trabaja un poco.";
     }
     cout << endl;
+    color(GRIS);
 }
 
 // Pide el nombre y pone los valores iniciales en los arreglos
@@ -392,7 +486,9 @@ void guardarPartida(char nombre[], int estadisticas[], double notas[], int horar
         archivo << "\n";
     }
     archivo.close();
+    color(VERDE);
     cout << "\nPartida guardada.\n";
+    color(GRIS);
 }
 
 // Lee partida.txt en el mismo orden en que se guardo.
@@ -425,23 +521,29 @@ int cargarPartida(char nombre[], int estadisticas[], double notas[], int horario
 
 
      //una guia basica para que el jugador entienda el juego
+// Con encabezado y cada actividad en su color
 void mostrarInstrucciones() {
-	system("cls");
-    cout << endl;
-    imprimirLinea();
-    cout << "              INSTRUCCIONES\n";
-    imprimirLinea();
+    encabezado("INSTRUCCIONES");
     cout << "Eres un estudiante de primer semestre de la UNAL.\n";
+    color(BLANCO);
     cout << "Tu meta es llegar a la semana 8 sin quebrar, sin colapsar\n";
     cout << "de estrés y aprobando tus materias.\n\n";
+    color(GRIS);
     cout << "Cada semana armas tu horario y cada día eliges que hacer:\n";
-    cout << "  - Estudiar:   sube las notas, gasta energía.\n";
-    cout << "  - Ir a clase: sube las notas un poco.\n";
-    cout << "  - Trabajar:   da dinero, quita tiempo y energía.\n";
-    cout << "  - Salir:      baja el estrés, cuesta dinero.\n";
-    cout << "  - Dormir:     recupera energía.\n\n";
-    cout << "Cuidado con los eventos aleatorios: parciales, paros,\n";
+    string explicacion[5] = {"sube las notas un poco.", "sube las notas, gasta energía.",
+                             "da dinero, quita tiempo y energía.", "baja el estrés, cuesta dinero.",
+                             "recupera energía."};
+    for (int a = 0; a < 5; a++) {
+        cout << "  - ";
+        color(COLOR_ACTIVIDAD[a]);
+        escribirCelda(ACTIVIDADES[a], 10);
+        color(GRIS);
+        cout << explicacion[a] << endl;
+    }
+    color(MAGENTA);
+    cout << "\nCuidado con los eventos aleatorios: parciales, paros,\n";
     cout << "gripas, becas y el temido fin de mes sin plata.\n\n";
+    color(GRIS);
     cout << "La partida termina al final del semestre, o antes si\n";
     cout << "tu dinero, energía o vida social llegan a cero, o si\n";
     cout << "el estrés llega a 100.\n";
@@ -462,19 +564,28 @@ double calcularPAPA(double notas[], int creditos[]) {
 }
 
 // Muestra el P.A.P.A y el titulo segun el desempeno
+// El titulo sale en verde, amarillo o rojo segun que tan bien te fue
 void mostrarResultado(int estadisticas[], double notas[], int creditos[]) {
     double papa = calcularPAPA(notas, creditos);
-    cout << "\nP.A.P.A: " << papa << endl;
+    cout << "\nP.A.P.A: ";
+    color(BLANCO);
+    cout << papa << endl;
+    color(GRIS);
     cout << "Título: ";
     if (perdio(estadisticas)) {
+        color(ROJO);
         cout << "Canceló el semestre\n";
     } else if (papa >= 4.0) {
+        color(VERDE);
         cout << "Tremenda pepa\n";
     } else if (papa >= 3.0) {
+        color(AMARILLO);
         cout << "Raspando\n";
     } else {
+        color(ROJO);
         cout << "Bajo rendimiento académico\n";
     }
+    color(GRIS);
 }
 
 // Juega la semana paso a paso: horario, actividades, evento y resumen
@@ -498,7 +609,10 @@ void jugarSemana(char nombre[], int estadisticas[], string materias[], int dific
     }
     cout << "Esta semana hiciste:\n";
     for (int a = 0; a < 5; a++) {
-        cout << "  " << conteo[a] << " x " << ACTIVIDADES[a] << endl;
+        cout << "  " << conteo[a] << " x ";
+        color(COLOR_ACTIVIDAD[a]);
+        cout << ACTIVIDADES[a] << endl;
+        color(GRIS);
     }
     int antes[NUM_ESTADISTICAS];
     for (int k = 0; k < NUM_ESTADISTICAS; k++) {
@@ -538,10 +652,10 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int cred
         mostrarEstadisticas(nombre, estadisticas, materias, notas);
         mostrarAlertas(estadisticas);
         cout << "\n¿Qué quieres hacer?\n";
-        cout << "1. Armar un horario nuevo\n";
-        cout << "2. Repetir el horario de la semana pasada\n";
-        cout << "3. Guardar y volver al menú\n";
-        cout << "Seleccione una opción: ";
+        escribirOpcion('1', "Armar un horario nuevo");
+        escribirOpcion('2', "Repetir el horario de la semana pasada");
+        escribirOpcion('3', "Guardar y volver al menú");
+        cout << "\nSeleccione una opción: ";
         cin >> opcion;
         getline(cin, resto);
 
@@ -559,12 +673,13 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int cred
                 pausar();
                 return;
             default:
-                cout << "Opcion inválida. Escriba solo el numero de la opción.\n";
+                escribirError("Opcion inválida. Escriba solo el numero de la opción.");
                 pausar();
         }
     }
 
     encabezado("FIN DEL SEMESTRE");
+    color(ROJO);  // perder sale en rojo y ganar en verde
     if (estadisticas[DINERO] <= 0) {
         cout << "Te quedaste sin plata y tuviste que dejar la U.\n";
     } else if (estadisticas[ENERGIA] <= 0) {
@@ -574,8 +689,10 @@ void jugarPartida(char nombre[], int estadisticas[], string materias[], int cred
     } else if (estadisticas[SOCIAL] <= 0) {
         cout << "Te quedaste solo y abandonaste el semestre.\n";
     } else {
+        color(VERDE);
         cout << "¡Sobreviviste a la UNAL!\n";
     }
+    color(GRIS);
     mostrarEstadisticas(nombre, estadisticas, materias, notas);
     pausar();
 
@@ -634,7 +751,7 @@ int main() {
             case '2':
                 semana = cargarPartida(nombre, estadisticas, notas, horario);
                 if (semana == 0) {
-                    cout << "\nNo hay ninguna partida guardada.\n";
+                    escribirError("\nNo hay ninguna partida guardada.");
                     pausar();
                 } else {
                     jugarPartida(nombre, estadisticas, materias, creditos, dificultad, notas, horario,
@@ -645,10 +762,12 @@ int main() {
                 mostrarInstrucciones();
                 break;
             case '4':
+                color(AMARILLO);
                 cout << "\nGracias por jugar Sobreviviendo a la UNAL. Hasta pronto!\n";
+                color(GRIS);
                 break;
             default:
-                cout << "Opcion inválida. Escriba solo el numero de la opción.\n";
+                escribirError("Opcion inválida. Escriba solo el numero de la opción.");
                 pausar();
         }
     } while (opcion != '4');
