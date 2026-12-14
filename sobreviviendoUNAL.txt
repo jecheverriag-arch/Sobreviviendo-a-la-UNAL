@@ -1,0 +1,47 @@
+SOBREVIVIENDO A LA UNAL
+Simulador de vida universitaria en C++
+
+Integrantes:
+  - Santiago Martínez Pérez - samartinezpe@unal.edu.co
+  - Juan José Echeverría García - jecheverriag@unal.edu.co
+  - Camilo Andrés Prieto Pérez - cprietope@unal.edu.co
+
+DESCRIPCIÓN
+
+Juego de consola en C++ donde el jugador es un estudiante de primer semestre
+de la UNAL con cuatro materias. Cada semana arma su horario y debe llegar a la
+semana 8 equilibrando su dinero, energía, estrés y vida social. Al final se
+calcula su P.A.P.A.
+
+
+FUNCIONES DEL CÓDIGO
+
+  imprimirLinea()          Dibuja una línea de "=" para separar secciones.
+  pausar()                 Espera a que el usuario presione Enter.
+  encabezado(texto)        Borra la pantalla y muestra un título.
+  escribirOpcion(n, texto) Escribe una opción de menú.
+  escribirError(texto)     Escribe un mensaje de error en rojo.
+  mostrarMenu()            Muestra el menú principal.
+  mostrarInstrucciones()   Explica cómo se juega.
+  escribirCelda(...)       Alinea texto en columnas.
+  mostrarBarra(...)        Dibuja una estadística como barra.
+  escribirCambio(...)      Muestra cuánto cambió una estadística.
+  mostrarEstadisticas(...) Muestra el dinero, las barras y las notas.
+  mostrarAlertas(...)      Avisa cuando una estadística está en peligro.
+  mostrarLeyenda()         Explica qué hace cada actividad.
+  mostrarHorario(...)      Muestra el horario como tabla.
+  armarHorario(...)        Pide las actividades de cada día.
+  cargarMaterias(...)      Lee las materias de materias.txt.
+  aplicarHorario(...)      Aplica el efecto del horario a las estadísticas y notas.
+  limitar(...)             Deja las estadísticas entre 0 y 100.
+  perdio(...)              Revisa si se perdió la partida.
+  cargarEventos(...)       Lee los eventos de eventos_facil.txt.
+  aplicarEvento(...)       Aplica un evento (recursiva, para eventos en cadena).
+  nuevaPartida(...)        Pide el nombre y pone los valores iniciales.
+  guardarPartida(...)      Guarda la partida en partida.txt.
+  cargarPartida(...)       Carga la partida guardada.
+  calcularPAPA(...)        Calcula el P.A.P.A. ponderado por créditos.
+  mostrarResultado(...)    Muestra el P.A.P.A. y el título final.
+  jugarSemana(...)         Juega una semana completa.
+  jugarPartida(...)        Repite las semanas hasta la 8 o hasta perder.
+  main()                   Carga los archivos y muestra el menú.
